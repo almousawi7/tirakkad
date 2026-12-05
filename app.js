@@ -50,6 +50,8 @@
   let seen = new Set();
   const readSeen = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
   seen = new Set(readSeen(SEEN_KEY));
+  // ترتيب «متى انلعب»: كل ما كان الرقم أصغر كان أقدم
+  const seenAge = () => { const m = new Map(); let i = 0; seen.forEach((id) => m.set(id, i++)); return m; };
   const saveSeen = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-5000))); } catch (e) {} };
   // سؤال العيّنة بنافذة العين: نفضّل سؤال انلعب قبل، عشان ما ينفضح سؤال جديد
   const sampleOf = (c, pts) => c.questions.find((x) => x.points === pts && seen.has(x.id)) || c.questions.find((x) => x.points === pts);
@@ -668,18 +670,19 @@
       const cat = catById[cid], tiles = [];
       [200, 400, 600].forEach((pts) => {
         const all = cat.questions.filter((q) => q.points === pts);
-        // الجديدة أول، وإذا ما كفّت نكمّل من اللي انلعبت (عشوائي). إذا كلها انلعبت نبدأ دورة جديدة
+        // الجديدة (اللي ما انلعبت) أول وبترتيب عشوائي، وإذا ما كفّت ناخذ اللي انلعبت من زمان (الأقدم أول)
+        // — يعني السؤال اللي انلعب باللعبة اللي قبل ما يرجع إلا إذا ما في غيره
         let fresh = all.filter((q) => !seen.has(q.id));
-        if (!fresh.length) { all.forEach((q) => seen.delete(q.id)); fresh = all; }
         const smp = sampleOf(cat, pts);
         if (fresh.length > 2 && cat.type !== 'memory') fresh = fresh.filter((q) => q !== smp); // سؤال العيّنة ما يطلع إذا فيه بديل
-        const old = all.filter((q) => !fresh.includes(q));
-        [...shuffle(fresh), ...shuffle(old)].slice(0, 2).forEach((q) => tiles.push({ qid: q.id, pts, by: null }));
+        const age = seenAge();
+        const old = all.filter((q) => !fresh.includes(q)).sort((a, b) => (age.get(a.id) ?? -1) - (age.get(b.id) ?? -1));
+        [...shuffle(fresh), ...old].slice(0, 2).forEach((q) => tiles.push({ qid: q.id, pts, by: null }));
       });
       return { cid, tiles };
     });
     G = { teams, board, turn: 0, strike: null, ver: BANK.version, luck: teams.map(() => null), luckArm: null };
-    board.forEach((col) => col.tiles.forEach((t) => seen.add(t.qid))); saveSeen(); // اللي طلع باللوحة ما يرجع باللعبة الجاية
+    board.forEach((col) => col.tiles.forEach((t) => { seen.delete(t.qid); seen.add(t.qid); })); saveSeen(); // اللي طلع باللوحة يصير «أحدث شي»، فآخر شي يرجع
     cloud.played(setup.cats); cloud.useGame();
     save(); renderBoard(); show('scr-board'); turnBanner();
   }
