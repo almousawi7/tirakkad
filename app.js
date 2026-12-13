@@ -147,7 +147,7 @@
         if (!(await who)) return;
         const sd = await d.doc(seenPath()).get();
         const v = sd && (typeof sd.data === 'function' ? sd.data() : sd.data);
-        if (v && Array.isArray(v.ids)) { v.ids.forEach((id) => seen.add(id)); saveSeen(); }
+        if (v && Array.isArray(v.ids)) { v.ids.forEach((id) => seen.add(id)); saveSeen(); paintSeen(); }
       } catch (e) {}
     }
     let busy = Promise.resolve();
@@ -667,6 +667,20 @@
   const later = (fn, ms) => { const id = setTimeout(() => { pending.delete(id); fn(); }, ms); pending.add(id); return id; };
   const cancelPending = () => { pending.forEach(clearTimeout); pending.clear(); };
 
+  // ترتيب ثابت للأسئلة يتغيّر كل يوم: حتى لو المتصفح مسح سجل الأسئلة، كل يوم تطلع أسئلة غير اللي قبل
+  const idHash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+  function rotateDaily(list) {
+    const f = list.slice().sort((a, b) => idHash(a.id) - idHash(b.id)); if (!f.length) return f;
+    const k = (dayNo() * 2) % f.length; return [...f.slice(k), ...f.slice(0, k)];
+  }
+  // كم سؤال هالجهاز متذكّر إنه انلعب (عشان نعرف إذا المتصفح قاعد يحفظ السجل)
+  function paintSeen() {
+    let el = document.getElementById('seenInfo');
+    if (!el) { const box = document.querySelector('#scr-home .hero-cta'); if (!box) return; el = document.createElement('p'); el.id = 'seenInfo'; el.className = 'quota-chip'; box.appendChild(el); }
+    el.hidden = false;
+    el.textContent = seen.size ? `🧠 هالجهاز متذكّر ${seen.size} سؤال انلعب، وما راح يعيدها` : '🧠 هالجهاز للحين ما سجّل ولا سؤال انلعب';
+  }
   function newGame() {
     const teams = TEAMS.slice(0, setup.teams).map((t, i) => ({
       name: (setup.names[i] || '').trim() || t.name, shape: t.shape, score: 0,
@@ -683,7 +697,7 @@
         if (fresh.length > 2 && cat.type !== 'memory') fresh = fresh.filter((q) => q !== smp); // سؤال العيّنة ما يطلع إذا فيه بديل
         const age = seenAge();
         const old = all.filter((q) => !fresh.includes(q)).sort((a, b) => (age.get(a.id) ?? -1) - (age.get(b.id) ?? -1));
-        [...shuffle(fresh), ...old].slice(0, 2).forEach((q) => tiles.push({ qid: q.id, pts, by: null }));
+        [...rotateDaily(fresh), ...old].slice(0, 2).forEach((q) => tiles.push({ qid: q.id, pts, by: null }));
       });
       return { cid, tiles };
     });
@@ -708,7 +722,7 @@
     return true;
   }
   $('#btnResume').addEventListener('click', () => { const g = load(); if (!g) { $('#btnResume').hidden = true; return; } G = g; renderBoard(); show('scr-board'); turnBanner(); });
-  function goHome() { stopClock(); cancelPending(); Q = null; $('#turnBanner').classList.remove('show'); $('#btnResume').hidden = !load(); show('scr-home'); }
+  function goHome() { paintSeen(); stopClock(); cancelPending(); Q = null; $('#turnBanner').classList.remove('show'); $('#btnResume').hidden = !load(); show('scr-home'); }
   $('#btnHome').addEventListener('click', goHome);
   // تأكيد بضغطتين (نوافذ confirm ما تشتغل بصفحات claude.ai)
   let endArmed = null;
@@ -1578,5 +1592,6 @@
   Object.entries(window.TIRAKKAD_EXTRA || {}).forEach(([cid, list]) => addExtra(cid, list));
   renderTeamSetup(); renderCatPick(); renderLanding(); paintSound(); initNet(); cloud.loadExtra(); secretView();
   $('#btnResume').hidden = !load();
+  paintSeen();
   window.__tirakkad = { get G() { return G; }, get Q() { return Q; } };
 })();
