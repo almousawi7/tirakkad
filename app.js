@@ -1252,13 +1252,14 @@
       <div class="ls-team ${Q.listStarted && i === Q.listTurn && Q.view === 'question' ? 'turn' : ''}" style="--t:var(--team-${i + 1})">
         <b>${esc(t.name)}</b><span class="num">${pts[i]}</span><small>نقطة</small></div>`).join('')}</div>`;
     if (Q.view === 'question' && !Q.listStarted) {
-      const url = NET.on ? (NET.refUrl || NET.base + 'ref.html') : '';
+      // باركود الحَكَم يفتح GitHub دايماً: بنسخة GitHub الحَكَم المباشر (ref.html)، وداخل كلود ورقة الأجوبة على GitHub (s.html)
+      const url = NET.relay ? (NET.refUrl || NET.base + 'ref.html') : '';
       const plain = `${title}\n${reals.map(([it], k) => `${k + 1}. ${it.text} (${it.value})`).join('\n')}${traps.length ? '\nفخوخ: ' + traps.map(([it]) => `${it.text} (${it.value})`).join('، ') : ''}`;
       const qr = secretQR(url || secretUrl(q.id));
       $('#qBody').innerHTML = `
         <p class="q-text sm ls-title">${esc(title)}</p>
         <div class="ls-setup">
-          <div class="qr-secret big"><div class="qr-code">${qr}</div><p class="${NET.ref ? 'ok' : ''}">${NET.on ? (NET.ref ? 'الحَكَم متصل ✓' : 'باركود الحَكَم') : 'باركود الحَكَم (القائمة)'}</p>${NET.room ? `<p class="room-code">الكود: <b>${NET.room}</b></p>${NET.roomTV ? '<p class="room-code sm">من تطبيق كلود: افتح اللعبة واضغط «انضم بكود»</p>' : ''}` : ''}</div>
+          <div class="qr-secret big"><div class="qr-code">${qr}</div><p class="${NET.ref ? 'ok' : ''}">${NET.ref ? 'الحَكَم متصل ✓' : NET.relay ? 'باركود الحَكَم' : 'باركود الحَكَم (القائمة)'}</p>${NET.room ? `<p class="room-code">الكود: <b>${NET.room}</b></p>${NET.roomTV ? '<p class="room-code sm">من تطبيق كلود: افتح اللعبة واضغط «انضم بكود»</p>' : ''}` : ''}</div>
           <div class="ls-right"><ol class="ls-steps">
             <li>اختاروا شخص محايد يكون <b>الحَكَم</b>، ويصوّر الباركود بجواله.</li>
             <li>الفرق تجاوب بالدور، وكل فريق عنده <b class="num">30</b> ثانية.</li>
