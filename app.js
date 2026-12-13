@@ -519,6 +519,12 @@
   const pcArt = (c) => COVERS.has(c.id)
     ? `<img src="img/covers/${c.id}.jpg" alt="" loading="lazy" decoding="async">`
     : artOf(c);
+  // كم لعبة باقية بأسئلة جديدة لهالفئة (كل لعبة تاخذ سؤالين من كل مستوى)
+  function freshGames(c) { return Math.min(...[200, 400, 600].map((p) => Math.floor(c.questions.filter((q) => q.points === p && !seen.has(q.id)).length / 2))); }
+  function freshTag(c) {
+    const g = freshGames(c); if (g > 1) return '';
+    return `<small style="display:block;margin-top:2px;font-size:12px;font-weight:700;color:${g ? '#B86E00' : '#C62828'}">${g ? 'آخر لعبة بأسئلة جديدة' : 'أسئلتها الجديدة خلصت'}</small>`;
+  }
   function renderCatPick() {
     $('#catPick').innerHTML = catGroups().map(([name, ids], gi) => `
       <section class="cg${closedGroups.has(name) ? ' closed' : ''}" data-g="${esc(name)}">
@@ -528,7 +534,7 @@
           const c = catById[id], n = setup.cats.indexOf(id);
           return `<div class="pc${n >= 0 ? ' on' : ''}" data-id="${id}" role="button" tabindex="0" aria-pressed="${n >= 0}" style="--cc:${catColor(id)}">
             <span class="pc-art">${pcArt(c)}</span>
-            <b class="pc-name">${esc(c.name)}</b>
+            <b class="pc-name">${esc(c.name)}</b>${freshTag(c)}
             <span class="pc-i" data-eye="${id}" role="button" tabindex="0" title="شنو داخل الفئة؟" aria-label="شوف نماذج من فئة ${esc(c.name)}">i</span>
             ${n >= 0 ? `<span class="pc-n num">${n + 1}</span>` : ''}
           </div>`;
